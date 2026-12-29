@@ -176,8 +176,8 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
         }
 
         .col-resizer:focus-visible {
-            outline: 2px solid var(--ts-gray-500);
-            outline-offset: -2px;
+            --a11y-halo: none;
+            --a11y-offset: -2px;
         }
 
         #previewPaneBox {
@@ -382,7 +382,7 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
     }
 
     .pane-canvas-wrap canvas:focus-visible {
-        outline: 3px solid var(--ts-gray-500);
+        outline: var(--a11y-outline, 3px solid var(--ts-gray-800));
     }
 
     /* 依目前工具與修飾鍵切換游標樣式（加選／減選／取代／橡皮擦／平移）。 */
@@ -698,7 +698,7 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
     }
 
     [role="radiogroup"] input[type="radio"]:focus-visible + * {
-        outline: 2px solid var(--ts-gray-500);
+        outline: var(--a11y-outline, 2px solid var(--ts-gray-800));
         outline-offset: 2px;
     }
 
@@ -1011,8 +1011,8 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
     }
 
     .ts-tab.license-tabs > button.item:focus-visible {
-        outline: 2px solid light-dark(#1d4ed8, #93c5fd);
-        outline-offset: -2px;
+        --a11y-halo: none;
+        --a11y-offset: -2px;
     }
 
     .license-dialog-content {
