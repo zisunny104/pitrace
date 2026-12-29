@@ -382,7 +382,7 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
     }
 
     .pane-canvas-wrap canvas:focus-visible {
-        outline: 3px solid var(--ts-gray-800);
+        outline: var(--a11y-outline, 3px solid var(--ts-gray-800));
     }
 
     /* 依目前工具與修飾鍵切換游標樣式（加選／減選／取代／橡皮擦／平移）。 */
@@ -698,7 +698,7 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
     }
 
     [role="radiogroup"] input[type="radio"]:focus-visible + * {
-        outline: 2px solid var(--ts-gray-800);
+        outline: var(--a11y-outline, 2px solid var(--ts-gray-800));
         outline-offset: 2px;
     }
 
