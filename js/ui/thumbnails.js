@@ -99,6 +99,7 @@ export class ThumbnailStrip {
         if (!pieces.length) {
             const empty = document.createElement('div');
             empty.className = 'piece-list-empty-state';
+      empty.setAttribute('role', 'listitem');
             empty.innerHTML = `
                 <span class="ts-icon is-layer-group-icon is-heading" aria-hidden="true"></span>
                 <div class="ts-text is-description">還沒有任何物件</div>
