@@ -15,6 +15,7 @@
 // 前景色 F，把背景色的成分從 RGB 中減掉。
 
 import { store } from '../state.js';
+import { paperAt } from './paper.js';
 
 /**
  * 把單一「去背強度」0-100 換算成內部的 threshold/softness（RGB 歐氏距離尺度，0-441 附近）。
@@ -84,9 +85,10 @@ export function computeMask(analysisImageData, sampleColorOriginal, opts) {
  * @param {ImageData} originalImageData
  * @param {Float32Array} maskAlpha
  * @param {{r:number,g:number,b:number}} sampleColorOriginal 背景取樣色
+ * @param {object|null} [paper] 有值時改用各位置的局部紙色去污染
  * @returns {ImageData}
  */
-export function compositeOriginalWithMask(originalImageData, maskAlpha, sampleColorOriginal) {
+export function compositeOriginalWithMask(originalImageData, maskAlpha, sampleColorOriginal, paper = null) {
     const { data, width, height } = originalImageData;
     const n = width * height;
     const { r: sr, g: sg, b: sb } = sampleColorOriginal;
@@ -97,9 +99,11 @@ export function compositeOriginalWithMask(originalImageData, maskAlpha, sampleCo
         const alpha = Math.max(0, Math.min(1, maskAlpha[i]));
         const a255 = Math.round(alpha * 255);
         if (a255 > 0 && a255 < 255) {
-            od[p] = decontaminate(data[p], sr, alpha);
-            od[p + 1] = decontaminate(data[p + 1], sg, alpha);
-            od[p + 2] = decontaminate(data[p + 2], sb, alpha);
+            const x = i % width;
+            const y = (i / width) | 0;
+            od[p] = decontaminate(data[p], paper ? paperAt(paper, 0, x, y) : sr, alpha);
+            od[p + 1] = decontaminate(data[p + 1], paper ? paperAt(paper, 1, x, y) : sg, alpha);
+            od[p + 2] = decontaminate(data[p + 2], paper ? paperAt(paper, 2, x, y) : sb, alpha);
         } else {
             od[p] = data[p];
             od[p + 1] = data[p + 1];

@@ -50,6 +50,9 @@ function createPiece(scanId, overrides = {}) {
             strength: 50,
             despeckle: 0,
             strokeEnhance: 0,
+            flatten: false,
+            dropColorLines: false,
+            removeLines: false,
         },
         svgExport: {
             enabled: false,
@@ -82,7 +85,7 @@ const HISTORY_LIMIT = 50;
 const HISTORY_COALESCE_MS = 500;
 // 逐像素運算（去背、遮罩、匯出）能撐住的上限（約 7746x7746，600dpi A4/A3 掃描仍有餘裕）。
 // 超過這個量的掃描圖不會被拒絕，而是等比例縮小＋轉 WebP 後才進入編輯流程（見 _downscaleScan）。
-const MAX_SCAN_PIXELS = 60_000_000;
+export const MAX_SCAN_PIXELS = 60_000_000;
 // 同時最多快取幾張已解碼的 ImageBitmap（LRU，每張上限約 240MB＝60MP×4bytes）：
 // 專案掃描圖一多，全部解碼常駐會讓分頁記憶體隨掃描圖數量線性成長，
 // 超過此數就釋放最舊未使用的一張，下次要用再重新解碼。
@@ -256,6 +259,7 @@ class Store extends EventTarget {
         this.activeScanId = scan.id;
         this.emit('project-changed', {});
         this.emit('scan-changed', { scanId: scan.id });
+        this._dropForeignActivePiece();
         return scan;
     }
 
@@ -443,6 +447,15 @@ class Store extends EventTarget {
     setActiveScan(scanId) {
         this.activeScanId = scanId;
         this.emit('scan-changed', { scanId });
+        this._dropForeignActivePiece();
+    }
+
+    // 工作區換到別張圖時取消選取，框選才不會改到看不見的舊物件。
+    _dropForeignActivePiece() {
+        const piece = this.getActivePiece();
+        if (!piece || piece.scanId === this.activeScanId) return;
+        this.activePieceId = null;
+        this.emit('active-piece-changed', {});
     }
 
     setActiveTool(tool) {

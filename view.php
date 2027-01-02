@@ -1138,7 +1138,7 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
         <div class="ts-container" id="pageContainer">
 
             <!-- 標題：頂部留白歸頁首自己，不再靠 #pageContainer 代勞 -->
-            <div class="ts-grid is-middle-aligned has-top-padded" id="pageHeader">
+            <header class="ts-grid is-middle-aligned has-top-padded" id="pageHeader">
                 <div class="column is-fluid">
                     <div class="ts-wrap is-middle-aligned is-compact">
                         <div class="ts-header is-heavy is-large is-start-icon" role="heading" aria-level="1">
@@ -1157,7 +1157,7 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
                         <span class="ts-icon is-arrows-left-right-icon" aria-hidden="true"></span>
                     </button>
                 </div>
-            </div>
+            </header>
 
             <div id="mainAnchor">
                 <div class="ts-divider has-vertically-spaced"></div>
@@ -1316,6 +1316,11 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
                                                 <div class="text"><span class="ts-icon is-eraser-icon" aria-hidden="true"></span>
                                                     <span class="has-hidden">橡皮擦</span></div>
                                             </label>
+                                            <label class="item" data-tooltip="透視校正">
+                                                <input type="radio" name="tool" value="perspective" id="tool-perspective" aria-label="透視校正" aria-keyshortcuts="P">
+                                                <div class="text"><span class="ts-icon is-vector-square-icon" aria-hidden="true"></span>
+                                                    <span class="has-hidden">透視校正</span></div>
+                                            </label>
                                         </div>
 
                                         <div class="pane-menu-wrap" id="eraserSizeMenuWrap" hidden>
@@ -1382,6 +1387,10 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
                                         <button type="button" class="item" role="menuitem" id="overflowEraser" hidden>
                                             <span class="ts-icon is-eraser-icon" aria-hidden="true"></span>
                                             <span>橡皮擦（E）</span>
+                                        </button>
+                                        <button type="button" class="item" role="menuitem" id="overflowPerspective" hidden>
+                                            <span class="ts-icon is-vector-square-icon" aria-hidden="true"></span>
+                                            <span>透視校正</span>
                                         </button>
                                         <button type="button" class="item" role="menuitem" id="overflowZoomIn" hidden>
                                             <span class="ts-icon is-magnifying-glass-plus-icon" aria-hidden="true"></span>
@@ -1648,6 +1657,30 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
                             </label>
 
                             <div class="has-top-spaced-small">
+                                <label class="ts-checkbox">
+                                    <input type="checkbox" id="bgFlatten" aria-describedby="bgFlattenHint">
+                                    <div class="text">光照平整化</div>
+                                </label>
+                                <div id="bgFlattenHint" class="ts-text is-description">修正陰影與亮度不均，開啟後不使用背景取樣色。</div>
+                            </div>
+
+                            <div class="has-top-spaced-small">
+                                <label class="ts-checkbox">
+                                    <input type="checkbox" id="bgDropColorLines" aria-describedby="bgDropColorLinesHint">
+                                    <div class="text">濾除彩色線</div>
+                                </label>
+                                <div id="bgDropColorLinesHint" class="ts-text is-description">彩色筆跡也會一併移除。</div>
+                            </div>
+
+                            <div class="has-top-spaced-small">
+                                <label class="ts-checkbox">
+                                    <input type="checkbox" id="bgRemoveLines" aria-describedby="bgRemoveLinesHint">
+                                    <div class="text">移除格線</div>
+                                </label>
+                                <div id="bgRemoveLinesHint" class="ts-text is-description">長而直的細線條也會一併移除。</div>
+                            </div>
+
+                            <div class="has-top-spaced-small">
                                 <div class="ts-text is-label">背景取樣色（RGB）</div>
                                 <div class="rgb-inputs has-top-spaced-small">
                                     <div id="bgSampleSwatch" class="bg-sample-swatch" aria-hidden="true"></div>
@@ -1760,7 +1793,7 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
         </div>
     </dialog>
 
-    <div id="app-footer" class="ts-content is-secondary is-vertically-padded">
+    <footer id="app-footer" class="ts-content is-secondary is-vertically-padded">
         <div class="ts-container is-fluid">
             <div class="ts-grid">
                 <div class="column is-fluid">
@@ -1804,7 +1837,7 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
                 </div>
             </div>
         </div>
-    </div>
+    </footer>
 
     <script type="module" src="<?= $appBasePath ?>/js/main.js"></script>
 
