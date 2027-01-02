@@ -1648,6 +1648,14 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
                             </label>
 
                             <div class="has-top-spaced-small">
+                                <label class="ts-checkbox">
+                                    <input type="checkbox" id="bgFlatten" aria-describedby="bgFlattenHint">
+                                    <div class="text">光照平整化</div>
+                                </label>
+                                <div id="bgFlattenHint" class="ts-text is-description">修正陰影與亮度不均，開啟後不使用背景取樣色。</div>
+                            </div>
+
+                            <div class="has-top-spaced-small">
                                 <div class="ts-text is-label">背景取樣色（RGB）</div>
                                 <div class="rgb-inputs has-top-spaced-small">
                                     <div id="bgSampleSwatch" class="bg-sample-swatch" aria-hidden="true"></div>

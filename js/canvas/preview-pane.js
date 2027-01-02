@@ -1,7 +1,7 @@
 // 右側「即時預覽」與 PNG 匯出共用的純渲染管線。renderGeometry() 先做「裁切／套索遮罩 →
 // 橡皮擦擦除 → 旋轉 → 降採樣」這段跟顏色無關的幾何處理，得到 originalImageData（使用者
 // 原始掃描的真實像素）；renderPiece()/renderMaskPreview()/renderOverlayPreview() 三者共用的
-// computeMaskForPiece() 直接對 originalImageData 呼叫 computeMask() 算出遮罩，最終輸出用
+// computeMaskForPiece() 依 originalImageData 算出遮罩（流程見 mask-pipeline.js），最終輸出用
 // compositeOriginalWithMask() 合成。
 // 非破壞性——原始掃描位元組從不被修改，橡皮擦筆刷跟去背參數都只是存在 piece 上的資料，
 // 每次都是重新算過，不是疊加在前一次算完的像素上。
@@ -13,8 +13,9 @@
 
 import { store } from '../state.js';
 import { selectionBounds } from '../tools/transform.js';
-import { computeMask, compositeOriginalWithMask } from '../processing/bg-remove.js';
-import { connectivityScore, dilateMask } from '../processing/mask-refine.js';
+import { compositeOriginalWithMask } from '../processing/bg-remove.js';
+import { buildMask, needsWorker } from '../processing/mask-pipeline.js';
+import { runImageJob } from '../workers/image-worker-client.js';
 import { traceAlphaContours } from '../processing/vectorize.js';
 import { announce } from '../a11y.js';
 import { buildSelectionMask } from './selection-mask.js';
@@ -200,65 +201,30 @@ async function renderGeometry(piece, opts = {}) {
  * 對 originalImageData 算出去背遮罩。
  * @param {object} piece
  * @param {ImageData} originalImageData
- * @returns {Float32Array|null} bgRemoval 未啟用時回傳 null
+ * @returns {Promise<{mask:Float32Array, paper:object|null}|null>} bgRemoval 未啟用時回傳 null
  */
-function computeMaskForPiece(piece, originalImageData) {
+async function computeMaskForPiece(piece, originalImageData) {
     if (!piece.bgRemoval?.enabled) return null;
     const bg = piece.bgRemoval;
-    const despeckle = bg.despeckle ?? 0;
-    const strokeEnhance = bg.strokeEnhance ?? 0;
+    const signature = JSON.stringify(bg);
 
     // 呼叫端沒有人會就地修改回傳的 mask（只讀），同一個 originalImageData＋同一組去背參數
-    // 就一定算出同一份結果，可以放心把陣列參考借給多個呼叫端共用，不用各自複製一份。
+    // 就一定算出同一份結果，可以放心借給多個呼叫端共用；快取 Promise 讓同時發出的要求只算一次。
     const cached = maskCache.get(piece.id);
-    if (
-        cached &&
-        cached.originalImageData === originalImageData &&
-        cached.sampleColor.r === bg.sampleColor.r &&
-        cached.sampleColor.g === bg.sampleColor.g &&
-        cached.sampleColor.b === bg.sampleColor.b &&
-        cached.strength === bg.strength &&
-        cached.threshold === bg.threshold &&
-        cached.softness === bg.softness &&
-        cached.despeckle === despeckle &&
-        cached.strokeEnhance === strokeEnhance
-    ) {
-        return cached.mask;
+    if (cached && cached.originalImageData === originalImageData && cached.signature === signature) {
+        return cached.result;
     }
 
-    let mask = computeMask(originalImageData, bg.sampleColor, {
-        strength: bg.strength,
-        threshold: bg.threshold,
-        softness: bg.softness,
-    });
     const { width, height } = originalImageData;
-
-    // 去除雜點：先濾掉跟主筆畫不相連的小雜點，兩個滑桿的映射公式跟先前 isolationSuppress
-    // 一致（面積比例平方，越調越只挑最小的雜點下手）。0 完全不處理（向後相容既有輸出）。
-    if (despeckle > 0) {
-        const minAreaFraction = (despeckle / 100) ** 2 * 0.0009;
-        const score = connectivityScore(mask, width, height, { minAreaFraction });
-        for (let i = 0; i < mask.length; i++) mask[i] *= score[i];
-    }
-
-    // 增強筆畫在去除雜點「之後」執行：先清掉小雜點，再膨脹存活下來的筆畫，避免把原本
-    // 該被濾掉的雜點跟主筆畫黏在一起而躲過過濾。
-    if (strokeEnhance > 0) {
-        const radius = Math.round((strokeEnhance / 100) * 4);
-        if (radius > 0) mask = dilateMask(mask, width, height, radius);
-    }
-
-    maskCache.set(piece.id, {
-        originalImageData,
-        sampleColor: { ...bg.sampleColor },
-        strength: bg.strength,
-        threshold: bg.threshold,
-        softness: bg.softness,
-        despeckle,
-        strokeEnhance,
-        mask,
+    const result = needsWorker(bg)
+        ? runImageJob(`mask:${piece.id}:${width}x${height}`, 'mask', { imageData: originalImageData, bg: structuredClone(bg) })
+        : Promise.resolve(buildMask(originalImageData, bg));
+    const entry = { originalImageData, signature, result };
+    maskCache.set(piece.id, entry);
+    result.catch(() => {
+        if (maskCache.get(piece.id) === entry) maskCache.delete(piece.id);
     });
-    return mask;
+    return result;
 }
 
 /**
@@ -272,9 +238,9 @@ export async function renderPiece(piece, opts = {}) {
     if (!geo) return null;
     const { canvas, originalImageData } = geo;
 
-    const maskAlpha = computeMaskForPiece(piece, originalImageData);
-    if (maskAlpha) {
-        const composited = compositeOriginalWithMask(originalImageData, maskAlpha, piece.bgRemoval.sampleColor);
+    const computed = await computeMaskForPiece(piece, originalImageData);
+    if (computed) {
+        const composited = compositeOriginalWithMask(originalImageData, computed.mask, piece.bgRemoval.sampleColor, computed.paper);
         canvas.getContext('2d').putImageData(composited, 0, 0);
     }
 
@@ -293,7 +259,7 @@ export async function renderMaskPreview(piece, opts = {}) {
     if (!geo) return null;
     const { canvas, originalImageData } = geo;
     const { width, height } = originalImageData;
-    const maskAlpha = computeMaskForPiece(piece, originalImageData);
+    const maskAlpha = (await computeMaskForPiece(piece, originalImageData))?.mask;
 
     const out = new ImageData(width, height);
     const od = out.data;
@@ -313,7 +279,7 @@ export async function renderOverlayPreview(piece, opts = {}) {
     const geo = await renderGeometry(piece, opts);
     if (!geo) return null;
     const { canvas, originalImageData } = geo;
-    const maskAlpha = computeMaskForPiece(piece, originalImageData);
+    const maskAlpha = (await computeMaskForPiece(piece, originalImageData))?.mask;
     if (!maskAlpha) return downscaleCanvas(canvas, opts.maxDim ?? maxPreviewDim);
 
     const ctx = canvas.getContext('2d');
@@ -423,7 +389,7 @@ async function tracePieceVector(piece, opts = {}) {
     if (!geo) return null;
     const { canvas, originalImageData } = geo;
     const { width, height } = originalImageData;
-    const maskAlpha = computeMaskForPiece(piece, originalImageData);
+    const maskAlpha = (await computeMaskForPiece(piece, originalImageData))?.mask;
 
     const alphaImage = new ImageData(width, height);
     if (maskAlpha) {

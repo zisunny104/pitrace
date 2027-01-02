@@ -41,6 +41,9 @@ function updateNameInputActions() {
     actions.hidden = !piece || input.value.trim() === piece.name;
 }
 
+// 核取方塊 id -> piece.bgRemoval 欄位
+const bgToggles = { bgFlatten: 'flatten' };
+
 export function wirePropertiesPanel(statusEl) {
     el('btnRotateLeft').addEventListener('click', () => {
         const piece = store.getActivePiece();
@@ -191,6 +194,14 @@ export function wirePropertiesPanel(statusEl) {
         if (!piece) return;
         store.updatePiece(piece.id, { bgRemoval: { ...piece.bgRemoval, enabled: evt.target.checked } });
         syncBgStrengthDisabledState(evt.target.checked);
+    });
+
+    Object.entries(bgToggles).forEach(([id, key]) => {
+        el(id).addEventListener('change', (evt) => {
+            const piece = store.getActivePiece();
+            if (!piece) return;
+            store.updatePiece(piece.id, { bgRemoval: { ...piece.bgRemoval, [key]: evt.target.checked } });
+        });
     });
 
     ['bgSampleR', 'bgSampleG', 'bgSampleB'].forEach((id) => {
@@ -347,6 +358,7 @@ function renderLassoLoopList(container, piece, statusEl) {
 // 去背關閉時去背強度／去除雜點／增強筆畫都完全沒有可見效果，一併停用避免使用者疑惑。
 function syncBgStrengthDisabledState(bgRemovalEnabled) {
     const disabled = !bgRemovalEnabled;
+    Object.keys(bgToggles).forEach((id) => { el(id).disabled = disabled; });
     el('bgStrength').disabled = disabled;
     el('bgStrengthValue').disabled = disabled;
     el('bgDespeckle').disabled = disabled;
@@ -402,6 +414,7 @@ export function syncPropertiesPanel(statusEl, fields) {
 
     el('bgRemovalEnabled').checked = piece.bgRemoval.enabled;
     syncBgStrengthDisabledState(piece.bgRemoval.enabled);
+    Object.entries(bgToggles).forEach(([id, key]) => { el(id).checked = !!piece.bgRemoval[key]; });
     el('bgSampleR').value = piece.bgRemoval.sampleColor.r;
     el('bgSampleG').value = piece.bgRemoval.sampleColor.g;
     el('bgSampleB').value = piece.bgRemoval.sampleColor.b;

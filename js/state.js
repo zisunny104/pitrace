@@ -50,6 +50,7 @@ function createPiece(scanId, overrides = {}) {
             strength: 50,
             despeckle: 0,
             strokeEnhance: 0,
+            flatten: false,
         },
         svgExport: {
             enabled: false,
