@@ -1316,6 +1316,11 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
                                                 <div class="text"><span class="ts-icon is-eraser-icon" aria-hidden="true"></span>
                                                     <span class="has-hidden">橡皮擦</span></div>
                                             </label>
+                                            <label class="item" data-tooltip="透視校正">
+                                                <input type="radio" name="tool" value="perspective" id="tool-perspective" aria-label="透視校正" aria-keyshortcuts="P">
+                                                <div class="text"><span class="ts-icon is-vector-square-icon" aria-hidden="true"></span>
+                                                    <span class="has-hidden">透視校正</span></div>
+                                            </label>
                                         </div>
 
                                         <div class="pane-menu-wrap" id="eraserSizeMenuWrap" hidden>
@@ -1382,6 +1387,10 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
                                         <button type="button" class="item" role="menuitem" id="overflowEraser" hidden>
                                             <span class="ts-icon is-eraser-icon" aria-hidden="true"></span>
                                             <span>橡皮擦（E）</span>
+                                        </button>
+                                        <button type="button" class="item" role="menuitem" id="overflowPerspective" hidden>
+                                            <span class="ts-icon is-vector-square-icon" aria-hidden="true"></span>
+                                            <span>透視校正</span>
                                         </button>
                                         <button type="button" class="item" role="menuitem" id="overflowZoomIn" hidden>
                                             <span class="ts-icon is-magnifying-glass-plus-icon" aria-hidden="true"></span>

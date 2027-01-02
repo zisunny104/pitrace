@@ -85,6 +85,7 @@ function wireToolbarOverflow() {
             { menuId: 'overflowPan', targetId: 'tool-pan' },
             { menuId: 'overflowEyedropper', targetId: 'tool-eyedropper' },
             { menuId: 'overflowEraser', targetId: 'tool-eraser' },
+            { menuId: 'overflowPerspective', targetId: 'tool-perspective' },
         ],
         // 前三層在 #scanPaneBox 被拉到最窄（見 resizable-columns.js 的 MIN_SCAN）時，實測還會
         // 差最後一小截才放得下，這層當最後防線確保無論如何都不需要橫向捲動就能用完整按鈕。

@@ -5,6 +5,7 @@ import { store, getPieceColor } from '../state.js';
 import { RectSelectTool } from '../tools/rect-select.js';
 import { LassoTool } from '../tools/lasso.js';
 import { EraserTool } from '../tools/eraser.js';
+import { PerspectiveTool } from '../tools/perspective.js';
 import { EyedropperTool } from '../processing/bg-remove.js';
 import { announce } from '../a11y.js';
 import { buildSelectionMask } from './selection-mask.js';
@@ -43,6 +44,7 @@ const TOOL_FACTORIES = {
     pan: () => new PanTool(),
     eyedropper: () => new EyedropperTool(),
     eraser: () => new EraserTool(),
+    perspective: () => new PerspectiveTool(),
 };
 
 // 依目前工具（+矩形/套索共用的 Shift 加選／Alt 減選狀態）決定畫布游標樣式，class 對應到
@@ -157,7 +159,9 @@ export class ScanView {
         });
         store.addEventListener('tool-changed', (e) => {
             this._currentTool()?.onCancel?.(this);
+            this._currentTool()?.reset?.();
             this._activeToolName = e.detail.tool;
+            this._currentTool()?.activate?.(this);
             this._updateCursorClass();
             this.draw();
         });
@@ -420,6 +424,7 @@ export class ScanView {
 
     _onKeyDown(evt) {
         if (evt.key === 'Escape') {
+            this._currentTool()?.onEscape?.(evt, this);
             this._currentTool()?.onCancel?.(this);
             return;
         }
