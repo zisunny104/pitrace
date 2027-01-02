@@ -7,6 +7,7 @@
 // 讓矩形工具也能用同一套轉換做加/減選。
 
 import { store } from '../state.js';
+import { sampleOnFirstSelection } from './auto-sample.js';
 import { loopsFromSelection } from '../canvas/selection-geometry.js';
 
 const MIN_POINT_DISTANCE = 3; // image px，避免快速拖曳塞爆點陣列
@@ -51,12 +52,15 @@ export class LassoTool {
         const mode = this.draftMode;
         this.draft = null;
         if (!piece && draft.length >= 3) {
-            store.addPiece(store.activeScanId, { selection: { type: 'lasso', loops: [{ path: draft, closed: true, mode: 'add' }] } });
+            const added = store.addPiece(store.activeScanId, { selection: { type: 'lasso', loops: [{ path: draft, closed: true, mode: 'add' }] } });
+            sampleOnFirstSelection(added.id);
             view.announce('已新增物件');
         } else if (piece && draft.length >= 3) {
             const existingLoops = mode === 'new' ? [] : loopsFromSelection(piece.selection);
             const nextLoops = [...existingLoops, { path: draft, closed: true, mode: mode === 'subtract' ? 'subtract' : 'add' }];
+            const first = !piece.selection.rect && loopsFromSelection(piece.selection).length === 0;
             store.updatePiece(piece.id, { selection: { type: 'lasso', loops: nextLoops } });
+            if (first) sampleOnFirstSelection(piece.id);
             const modeLabel = mode === 'subtract' ? '減選' : mode === 'add' ? '加選' : '新選取';
             view.announce(`已${modeLabel}套索區塊，目前共 ${nextLoops.length} 個區塊`);
         }

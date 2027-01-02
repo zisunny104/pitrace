@@ -6,6 +6,7 @@
 // 鍵盤等效操作在屬性面板的 X/Y/寬/高 數字輸入（由 ui/properties-panel.js 綁定）。
 
 import { store } from '../state.js';
+import { sampleOnFirstSelection } from './auto-sample.js';
 import { loopsFromSelection, rectToLoop } from '../canvas/selection-geometry.js';
 
 export class RectSelectTool {
@@ -52,10 +53,13 @@ export class RectSelectTool {
         if (rect && rect.w > 2 && rect.h > 2) {
             const rounded = { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.w), h: Math.round(rect.h) };
             if (!piece) {
-                store.addPiece(store.activeScanId, { selection: { type: 'rect', rect: rounded } });
+                const added = store.addPiece(store.activeScanId, { selection: { type: 'rect', rect: rounded } });
+                sampleOnFirstSelection(added.id);
                 view.announce(`已新增物件，寬 ${rounded.w} 高 ${rounded.h} 像素`);
             } else if (mode === 'new') {
+                const first = !piece.selection.rect && loopsFromSelection(piece.selection).length === 0;
                 store.updatePiece(piece.id, { selection: { type: 'rect', rect: rounded } });
+                if (first) sampleOnFirstSelection(piece.id);
                 view.announce(`矩形選取已更新，寬 ${rounded.w} 高 ${rounded.h} 像素`);
             } else {
                 const nextLoops = [...loopsFromSelection(piece.selection), { ...rectToLoop(rounded), mode }];

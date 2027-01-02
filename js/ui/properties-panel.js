@@ -1,9 +1,9 @@
 // 右側「屬性面板」：旋轉、矩形/套索選取範圍、去背參數、SVG 輸出設定、OCR 名稱建議、單一物件輸出。
 
 import { store } from '../state.js';
-import { rotatePieceBy, selectionBounds } from '../tools/transform.js';
+import { rotatePieceBy } from '../tools/transform.js';
 import { exportPiecePNG, exportPieceSVG, renderOriginalPreview } from '../canvas/preview-pane.js';
-import { sampleBorderColor } from '../processing/bg-remove.js';
+import { sampleSelectionBorder, sampleOnFirstSelection } from '../tools/auto-sample.js';
 import { announce } from '../a11y.js';
 import { loopsFromSelection } from '../canvas/selection-geometry.js';
 import { flattenLoopsAsync } from '../workers/selection-worker-client.js';
@@ -148,7 +148,9 @@ export function wirePropertiesPanel(statusEl) {
                 w: Math.max(1, Number(el('selW').value) || 1),
                 h: Math.max(1, Number(el('selH').value) || 1),
             };
+            const first = !piece.selection.rect;
             store.updatePiece(piece.id, { selection: { type: 'rect', rect } });
+            if (first) sampleOnFirstSelection(piece.id);
         });
     });
 
@@ -220,19 +222,8 @@ export function wirePropertiesPanel(statusEl) {
     el('btnAutoSampleBg').addEventListener('click', async () => {
         const piece = store.getActivePiece();
         if (!piece) return announce(statusEl, '請先選取物件');
-        const bitmap = await store.getScanBitmap(piece.scanId);
-        const bounds = selectionBounds(piece);
-        if (!bitmap || !bounds || bounds.w <= 0 || bounds.h <= 0) {
-            return announce(statusEl, '請先設定選取範圍');
-        }
-        const x = Math.max(0, Math.round(bounds.x));
-        const y = Math.max(0, Math.round(bounds.y));
-        const w = Math.min(bitmap.width - x, Math.round(bounds.w));
-        const h = Math.min(bitmap.height - y, Math.round(bounds.h));
-        const c = new OffscreenCanvas(Math.max(1, w), Math.max(1, h));
-        const cctx = c.getContext('2d');
-        cctx.drawImage(bitmap, x, y, w, h, 0, 0, w, h);
-        const color = sampleBorderColor(cctx.getImageData(0, 0, w, h));
+        const color = await sampleSelectionBorder(piece);
+        if (!color) return announce(statusEl, '請先設定選取範圍');
         store.updatePiece(piece.id, { bgRemoval: { ...piece.bgRemoval, sampleColor: color } });
         announce(statusEl, `已自動取樣背景色 RGB ${color.r}, ${color.g}, ${color.b}`);
     });
