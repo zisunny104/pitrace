@@ -17,8 +17,9 @@ export class RectSelectTool {
 
     onPointerDown(imgPt, evt, view) {
         const piece = store.getActivePiece();
-        if (!piece) return view.announce('請先選取物件');
-        const existingLoops = loopsFromSelection(piece.selection);
+        // 還沒有物件時直接框選，放開時才新增，單擊不會留下空物件。
+        if (!piece && !store.activeScanId) return view.announce('請先匯入圖片');
+        const existingLoops = piece ? loopsFromSelection(piece.selection) : [];
         // 完全沒有既有選取時修飾鍵無意義（沒東西可加/減），一律當新建。修飾鍵狀態在拖曳
         // 開始時就決定好、中途放開不會回頭改變（跟 LassoTool 一致，避免拖到一半游標移出
         // 畫布漏接 keyup 導致行為跳變）。Shift/Alt 是暫時覆蓋，無修飾鍵時用持久的 store.selectionMode。
@@ -48,9 +49,12 @@ export class RectSelectTool {
         this.dragStart = null;
         const rect = this.draftRect;
         this.draftRect = null;
-        if (piece && rect && rect.w > 2 && rect.h > 2) {
+        if (rect && rect.w > 2 && rect.h > 2) {
             const rounded = { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.w), h: Math.round(rect.h) };
-            if (mode === 'new') {
+            if (!piece) {
+                store.addPiece(store.activeScanId, { selection: { type: 'rect', rect: rounded } });
+                view.announce(`已新增物件，寬 ${rounded.w} 高 ${rounded.h} 像素`);
+            } else if (mode === 'new') {
                 store.updatePiece(piece.id, { selection: { type: 'rect', rect: rounded } });
                 view.announce(`矩形選取已更新，寬 ${rounded.w} 高 ${rounded.h} 像素`);
             } else {

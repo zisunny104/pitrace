@@ -1138,7 +1138,7 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
         <div class="ts-container" id="pageContainer">
 
             <!-- 標題：頂部留白歸頁首自己，不再靠 #pageContainer 代勞 -->
-            <div class="ts-grid is-middle-aligned has-top-padded" id="pageHeader">
+            <header class="ts-grid is-middle-aligned has-top-padded" id="pageHeader">
                 <div class="column is-fluid">
                     <div class="ts-wrap is-middle-aligned is-compact">
                         <div class="ts-header is-heavy is-large is-start-icon" role="heading" aria-level="1">
@@ -1157,7 +1157,7 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
                         <span class="ts-icon is-arrows-left-right-icon" aria-hidden="true"></span>
                     </button>
                 </div>
-            </div>
+            </header>
 
             <div id="mainAnchor">
                 <div class="ts-divider has-vertically-spaced"></div>
@@ -1793,7 +1793,7 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
         </div>
     </dialog>
 
-    <div id="app-footer" class="ts-content is-secondary is-vertically-padded">
+    <footer id="app-footer" class="ts-content is-secondary is-vertically-padded">
         <div class="ts-container is-fluid">
             <div class="ts-grid">
                 <div class="column is-fluid">
@@ -1837,7 +1837,7 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
                 </div>
             </div>
         </div>
-    </div>
+    </footer>
 
     <script type="module" src="<?= $appBasePath ?>/js/main.js"></script>
 

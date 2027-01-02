@@ -95,18 +95,27 @@ export function initAutosave(statusEl) {
     function scheduleSave() {
         if (suspended) return;
         clearTimeout(timer);
-        timer = setTimeout(() => {
-            const hasContent = store.project.scans.length > 0 || store.project.pieces.length > 0;
-            if (!hasContent) {
-                // 使用者主動清空專案（例如刪光所有掃描圖）也要清掉舊快照，
-                // 不然下次重開會把已經刪除的內容從舊快照復活回來，變成刪不掉。
-                clearSnapshot();
-                return;
-            }
-            const bytes = serializeProject(store.project);
-            saveSnapshot(bytes, { name: store.project.name, savedAt: new Date().toISOString() });
-        }, AUTOSAVE_DEBOUNCE_MS);
+        timer = setTimeout(flush, AUTOSAVE_DEBOUNCE_MS);
     }
+
+    function flush() {
+        clearTimeout(timer);
+        timer = null;
+        const hasContent = store.project.scans.length > 0 || store.project.pieces.length > 0;
+        if (!hasContent) {
+            // 使用者主動清空專案（例如刪光所有掃描圖）也要清掉舊快照，
+            // 不然下次重開會把已經刪除的內容從舊快照復活回來，變成刪不掉。
+            clearSnapshot();
+            return;
+        }
+        const bytes = serializeProject(store.project);
+        saveSnapshot(bytes, { name: store.project.name, savedAt: new Date().toISOString() });
+    }
+
+    // 編輯完馬上切走或關閉分頁時，不等 debounce 直接寫入。
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden' && timer) flush();
+    });
 
     store.addEventListener('project-changed', scheduleSave);
     store.addEventListener('piece-changed', scheduleSave);

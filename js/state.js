@@ -259,6 +259,7 @@ class Store extends EventTarget {
         this.activeScanId = scan.id;
         this.emit('project-changed', {});
         this.emit('scan-changed', { scanId: scan.id });
+        this._dropForeignActivePiece();
         return scan;
     }
 
@@ -446,6 +447,15 @@ class Store extends EventTarget {
     setActiveScan(scanId) {
         this.activeScanId = scanId;
         this.emit('scan-changed', { scanId });
+        this._dropForeignActivePiece();
+    }
+
+    // 工作區換到別張圖時取消選取，框選才不會改到看不見的舊物件。
+    _dropForeignActivePiece() {
+        const piece = this.getActivePiece();
+        if (!piece || piece.scanId === this.activeScanId) return;
+        this.activePieceId = null;
+        this.emit('active-piece-changed', {});
     }
 
     setActiveTool(tool) {

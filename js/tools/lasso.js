@@ -19,8 +19,9 @@ export class LassoTool {
 
     onPointerDown(imgPt, evt, view) {
         const piece = store.getActivePiece();
-        if (!piece) return view.announce('請先選取物件');
-        const existingLoops = loopsFromSelection(piece.selection);
+        // 還沒有物件時直接框選，放開時才新增，單擊不會留下空物件。
+        if (!piece && !store.activeScanId) return view.announce('請先匯入圖片');
+        const existingLoops = piece ? loopsFromSelection(piece.selection) : [];
         // 完全沒有既有選取時修飾鍵無意義，一律當新建。修飾鍵狀態在拖曳開始時就決定好，
         // 中途放開不會回頭改變 draftMode（拖曳中途游標移出畫布可能漏接 keyup，若中途重新
         // 判斷會導致行為跳變）。Shift/Alt 是暫時覆蓋，無修飾鍵時用持久的 store.selectionMode。
@@ -49,7 +50,10 @@ export class LassoTool {
         const draft = this.draft;
         const mode = this.draftMode;
         this.draft = null;
-        if (piece && draft.length >= 3) {
+        if (!piece && draft.length >= 3) {
+            store.addPiece(store.activeScanId, { selection: { type: 'lasso', loops: [{ path: draft, closed: true, mode: 'add' }] } });
+            view.announce('已新增物件');
+        } else if (piece && draft.length >= 3) {
             const existingLoops = mode === 'new' ? [] : loopsFromSelection(piece.selection);
             const nextLoops = [...existingLoops, { path: draft, closed: true, mode: mode === 'subtract' ? 'subtract' : 'add' }];
             store.updatePiece(piece.id, { selection: { type: 'lasso', loops: nextLoops } });

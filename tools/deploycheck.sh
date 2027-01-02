@@ -18,6 +18,7 @@ trap 'stop_server; rm -rf "$TMP"' EXIT
 SITE="$TMP/site"
 mkdir -p "$SITE"
 cp "$ROOT/deploy.sh" "$SITE/"
+mkdir -p "$SITE/tools" && cp "$ROOT/tools/deploy-output.sh" "$SITE/tools/"
 cat > "$TMP/router_block.php" <<'P'
 <?php
 if (preg_match('#/\.git#', $_SERVER['REQUEST_URI'])) { http_response_code(403); echo 'Forbidden'; return true; }
@@ -113,7 +114,7 @@ check "連不上" 0 ".git/ 連不上，略過" ".git/ 可被下載"
 # 沒設網址
 rm -f "$SITE/.deploy_check_url"
 run_deploy bash ./deploy.sh --check-only
-check "沒設網址" 0 "沒設檢查網址，略過外洩檢查" ""
+check "沒設網址" 0 "未設定網址，略過網站檢查" ""
 check "沒設網址提示用法" 0 "./deploy.sh --set-check-url https://example.com/project" ""
 
 # --set-check-url 存取
