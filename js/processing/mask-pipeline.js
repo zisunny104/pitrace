@@ -3,15 +3,17 @@
 import { computeMask } from './bg-remove.js';
 import { connectivityScore, dilateMask } from './mask-refine.js';
 import { estimatePaper, toAnalysisImage } from './paper.js';
+import { removeLines } from './line-removal.js';
 
 const WHITE = { r: 255, g: 255, b: 255 };
 
 /**
  * @param {ImageData} imageData 原圖
  * @param {object} bg piece.bgRemoval
+ * @param {{length:number, thickness:number}} [lines] 移除格線用的像素尺寸
  * @returns {{mask:Float32Array, paper:object|null}} paper 有值時代表輸出要用局部紙色去邊
  */
-export function buildMask(imageData, bg) {
+export function buildMask(imageData, bg, lines) {
     const { width, height } = imageData;
     const paper = bg.flatten ? estimatePaper(imageData) : null;
     let analysis = imageData;
@@ -26,6 +28,9 @@ export function buildMask(imageData, bg) {
         threshold: bg.threshold,
         softness: bg.softness,
     });
+
+    // 移除格線在去除雜點之前：直線切斷後留下的碎屑可以一起濾掉。
+    if (bg.removeLines) removeLines(mask, width, height, lines);
 
     // 去除雜點：先濾掉跟主筆畫不相連的小雜點，映射公式是面積比例平方，越調越只挑最小的
     // 雜點下手。0 完全不處理（向後相容既有輸出）。
@@ -49,5 +54,5 @@ export function buildMask(imageData, bg) {
 
 /** 有任何新的前處理時運算量較大，改到背景執行緒。 */
 export function needsWorker(bg) {
-    return !!(bg.flatten || bg.dropColorLines);
+    return !!(bg.flatten || bg.dropColorLines || bg.removeLines);
 }

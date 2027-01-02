@@ -42,7 +42,7 @@ function updateNameInputActions() {
 }
 
 // 核取方塊 id -> piece.bgRemoval 欄位
-const bgToggles = { bgFlatten: 'flatten' };
+const bgToggles = { bgFlatten: 'flatten', bgDropColorLines: 'dropColorLines', bgRemoveLines: 'removeLines' };
 
 export function wirePropertiesPanel(statusEl) {
     el('btnRotateLeft').addEventListener('click', () => {

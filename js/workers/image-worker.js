@@ -3,8 +3,8 @@
 import { buildMask } from '../processing/mask-pipeline.js';
 
 const jobs = {
-    mask: ({ imageData, bg }) => {
-        const result = buildMask(imageData, bg);
+    mask: ({ imageData, bg, lines }) => {
+        const result = buildMask(imageData, bg, lines);
         return { result, transfer: [result.mask.buffer] };
     },
 };

@@ -95,6 +95,15 @@ store.addEventListener('project-changed', () => {
 // flood fill／dilateMask 的膨脹），快取後兩邊共用同一份算好的結果。
 const maskCache = new Map();
 
+// 直線的長度與粗細門檻依整張掃描圖決定，再換算到分析尺度，預覽與匯出結果才一致。
+function lineSizes(bitmap, scale) {
+    const long = Math.max(bitmap.width, bitmap.height);
+    return {
+        length: Math.max(8, Math.round(Math.max(40, long * 0.08) * scale)),
+        thickness: Math.max(2, Math.round(long * 0.005 * scale)),
+    };
+}
+
 /**
  * 幾何處理管線（裁切／套索遮罩 → 橡皮擦擦除 → 旋轉 → 降採樣），跟顏色無關，
  * 四種預覽模式與 PNG/SVG 匯出都共用這一段。
@@ -122,7 +131,7 @@ async function renderGeometry(piece, opts = {}) {
         // 這一步是單純的 canvas-to-canvas 複製，遠比重新裁切＋getImageData 便宜。
         const copy = new OffscreenCanvas(cached.canvas.width, cached.canvas.height);
         copy.getContext('2d').drawImage(cached.canvas, 0, 0);
-        return { canvas: copy, originalImageData: cached.originalImageData };
+        return { canvas: copy, originalImageData: cached.originalImageData, lines: cached.lines };
     }
 
     const bounds = selectionBounds(piece);
@@ -178,8 +187,10 @@ async function renderGeometry(piece, opts = {}) {
     // 會被放大很多倍，局部背景估算因此失真，縮圖跟其他解析度算出的去背結果會兜不起來
     // （清單縮圖跟右側預覽看起來不一樣）。實際要縮到多小顯示，交給各 render 函式最後一步處理。
     // 匯出（maxDim: 0）不受影響，一律用完整原始解析度分析。
+    const fullWidth = canvas.width;
     canvas = downscaleCanvas(canvas, analysisDim);
     ctx = canvas.getContext('2d');
+    const lines = lineSizes(bitmap, canvas.width / fullWidth);
 
     const originalImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     geometryCache.set(piece.id, {
@@ -190,20 +201,21 @@ async function renderGeometry(piece, opts = {}) {
         analysisDim,
         canvas,
         originalImageData,
+        lines,
     });
 
     const copy = new OffscreenCanvas(canvas.width, canvas.height);
     copy.getContext('2d').drawImage(canvas, 0, 0);
-    return { canvas: copy, originalImageData };
+    return { canvas: copy, originalImageData, lines };
 }
 
 /**
  * 對 originalImageData 算出去背遮罩。
  * @param {object} piece
- * @param {ImageData} originalImageData
+ * @param {{originalImageData: ImageData, lines: {length:number, thickness:number}}} geometry
  * @returns {Promise<{mask:Float32Array, paper:object|null}|null>} bgRemoval 未啟用時回傳 null
  */
-async function computeMaskForPiece(piece, originalImageData) {
+async function computeMaskForPiece(piece, { originalImageData, lines }) {
     if (!piece.bgRemoval?.enabled) return null;
     const bg = piece.bgRemoval;
     const signature = JSON.stringify(bg);
@@ -217,8 +229,8 @@ async function computeMaskForPiece(piece, originalImageData) {
 
     const { width, height } = originalImageData;
     const result = needsWorker(bg)
-        ? runImageJob(`mask:${piece.id}:${width}x${height}`, 'mask', { imageData: originalImageData, bg: structuredClone(bg) })
-        : Promise.resolve(buildMask(originalImageData, bg));
+        ? runImageJob(`mask:${piece.id}:${width}x${height}`, 'mask', { imageData: originalImageData, bg: structuredClone(bg), lines })
+        : Promise.resolve(buildMask(originalImageData, bg, lines));
     const entry = { originalImageData, signature, result };
     maskCache.set(piece.id, entry);
     result.catch(() => {
@@ -238,7 +250,7 @@ export async function renderPiece(piece, opts = {}) {
     if (!geo) return null;
     const { canvas, originalImageData } = geo;
 
-    const computed = await computeMaskForPiece(piece, originalImageData);
+    const computed = await computeMaskForPiece(piece, geo);
     if (computed) {
         const composited = compositeOriginalWithMask(originalImageData, computed.mask, piece.bgRemoval.sampleColor, computed.paper);
         canvas.getContext('2d').putImageData(composited, 0, 0);
@@ -259,7 +271,7 @@ export async function renderMaskPreview(piece, opts = {}) {
     if (!geo) return null;
     const { canvas, originalImageData } = geo;
     const { width, height } = originalImageData;
-    const maskAlpha = (await computeMaskForPiece(piece, originalImageData))?.mask;
+    const maskAlpha = (await computeMaskForPiece(piece, geo))?.mask;
 
     const out = new ImageData(width, height);
     const od = out.data;
@@ -279,7 +291,7 @@ export async function renderOverlayPreview(piece, opts = {}) {
     const geo = await renderGeometry(piece, opts);
     if (!geo) return null;
     const { canvas, originalImageData } = geo;
-    const maskAlpha = (await computeMaskForPiece(piece, originalImageData))?.mask;
+    const maskAlpha = (await computeMaskForPiece(piece, geo))?.mask;
     if (!maskAlpha) return downscaleCanvas(canvas, opts.maxDim ?? maxPreviewDim);
 
     const ctx = canvas.getContext('2d');
@@ -389,7 +401,7 @@ async function tracePieceVector(piece, opts = {}) {
     if (!geo) return null;
     const { canvas, originalImageData } = geo;
     const { width, height } = originalImageData;
-    const maskAlpha = (await computeMaskForPiece(piece, originalImageData))?.mask;
+    const maskAlpha = (await computeMaskForPiece(piece, geo))?.mask;
 
     const alphaImage = new ImageData(width, height);
     if (maskAlpha) {

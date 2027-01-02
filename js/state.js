@@ -51,6 +51,8 @@ function createPiece(scanId, overrides = {}) {
             despeckle: 0,
             strokeEnhance: 0,
             flatten: false,
+            dropColorLines: false,
+            removeLines: false,
         },
         svgExport: {
             enabled: false,

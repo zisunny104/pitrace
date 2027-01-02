@@ -1656,6 +1656,22 @@ $appVersion = $appConfig['version'] ?? '0.0.0';
                             </div>
 
                             <div class="has-top-spaced-small">
+                                <label class="ts-checkbox">
+                                    <input type="checkbox" id="bgDropColorLines" aria-describedby="bgDropColorLinesHint">
+                                    <div class="text">濾除彩色線</div>
+                                </label>
+                                <div id="bgDropColorLinesHint" class="ts-text is-description">彩色筆跡也會一併移除。</div>
+                            </div>
+
+                            <div class="has-top-spaced-small">
+                                <label class="ts-checkbox">
+                                    <input type="checkbox" id="bgRemoveLines" aria-describedby="bgRemoveLinesHint">
+                                    <div class="text">移除格線</div>
+                                </label>
+                                <div id="bgRemoveLinesHint" class="ts-text is-description">長而直的細線條也會一併移除。</div>
+                            </div>
+
+                            <div class="has-top-spaced-small">
                                 <div class="ts-text is-label">背景取樣色（RGB）</div>
                                 <div class="rgb-inputs has-top-spaced-small">
                                     <div id="bgSampleSwatch" class="bg-sample-swatch" aria-hidden="true"></div>
