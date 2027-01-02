@@ -119,21 +119,15 @@ function decontaminate(channel, bg, alpha) {
     return f < 0 ? 0 : f > 255 ? 255 : Math.round(f);
 }
 
-/** 以選取範圍四周邊緣一圈像素的平均色，作為背景色的自動初始猜測。 */
+/** 以選取範圍四周邊緣一圈像素的中位數顏色作為背景色。用中位數，格線與碰到邊緣的筆畫才不會混進紙色。 */
 export function sampleBorderColor(imageData) {
     const { data, width, height } = imageData;
-    let r = 0;
-    let g = 0;
-    let b = 0;
-    let n = 0;
+    const channels = [[], [], []];
     const step = Math.max(1, Math.floor(Math.min(width, height) / 200));
 
     const add = (x, y) => {
         const i = (y * width + x) * 4;
-        r += data[i];
-        g += data[i + 1];
-        b += data[i + 2];
-        n += 1;
+        channels.forEach((values, c) => values.push(data[i + c]));
     };
 
     for (let x = 0; x < width; x += step) {
@@ -145,8 +139,9 @@ export function sampleBorderColor(imageData) {
         add(width - 1, y);
     }
 
-    if (n === 0) return { r: 255, g: 255, b: 255 };
-    return { r: Math.round(r / n), g: Math.round(g / n), b: Math.round(b / n) };
+    if (!channels[0].length) return { r: 255, g: 255, b: 255 };
+    const [r, g, b] = channels.map((values) => values.sort((p, q) => p - q)[values.length >> 1]);
+    return { r, g, b };
 }
 
 /** 取樣背景色工具：在原始掃描畫布上點一下，把該像素顏色設為目前物件的背景取樣色。 */

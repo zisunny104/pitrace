@@ -86,7 +86,7 @@
 
 ---
 
-**版本**：0.3.1
+**版本**：0.3.2
 **作者**：Tokas (Xiang-zi Xie)
 **所屬**：KoiLiSu 開利手
 **網址**：https://toka.dev/koilisu/pitrace
